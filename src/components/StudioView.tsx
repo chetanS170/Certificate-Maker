@@ -42,9 +42,10 @@ interface StudioViewProps {
 }
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 text-[14px] text-[#0D0D0D] bg-[#FAFAFA] border border-black/[0.08] rounded-xl placeholder:text-[#86868B] focus:bg-white focus:border-[#0D0D0D] focus:outline-none transition-colors';
+  'w-full min-h-[44px] md:min-h-[40px] px-3.5 py-2.5 md:py-2 text-[16px] md:text-[14px] text-[#0D0D0D] dark:text-[#F5F5F7] bg-[#FAFAFA] dark:bg-[#1D1D22] border border-black/[0.08] dark:border-white/[0.1] rounded-xl placeholder:text-[#86868B] dark:placeholder:text-[#636366] focus:bg-white dark:focus:bg-[#242429] focus:border-[#0D0D0D] dark:focus:border-[#F5F5F7] focus:outline-none transition-colors';
 
-const LABEL_CLASS = 'block text-[12px] font-medium text-[#5C5C60] mb-1.5';
+const LABEL_CLASS =
+  'block text-[12px] font-medium text-[#5C5C60] dark:text-[#A1A1A6] mb-1.5';
 
 export function StudioView({
   draft,
@@ -100,19 +101,19 @@ export function StudioView({
   };
 
   return (
-    <main className="no-print max-w-[1440px] mx-auto px-5 md:px-10 py-6 md:py-10">
-      {/* Compact editorial intro matching reference aesthetic */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 md:pb-8 border-b border-black/[0.06]">
+    <main className="no-print max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 py-5 md:py-9">
+      {/* Compact editorial intro */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-5 md:pb-7 border-b border-black/[0.06] dark:border-white/[0.08]">
         <div>
-          <h1 className="font-serif text-[clamp(2.25rem,3.6vw,3.35rem)] font-medium leading-[0.98] tracking-[-0.035em] text-[#0D0D0D]">
+          <h1 className="font-serif text-[clamp(2rem,3.6vw,3.35rem)] font-medium leading-[1.0] tracking-[-0.035em] text-[#0D0D0D] dark:text-[#F5F5F7]">
             Crafted. For every learner.
           </h1>
-          <p className="font-serif italic text-[18px] md:text-[20px] text-[#5C5C60] mt-2 leading-snug">
-            Edit the standard certificate fields on the left and export print-ready credentials in seconds.
+          <p className="font-serif italic text-[17px] md:text-[20px] text-[#5C5C60] dark:text-[#A1A1A6] mt-1.5 leading-snug">
+            Customize the standard format and export print-ready credentials in seconds.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-[12px] text-[#6E6E73] shrink-0">
+        <div className="flex items-center gap-2 text-[12px] text-[#6E6E73] dark:text-[#8E8E93] shrink-0">
           <span>{activeTemplate.name}</span>
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">297 × 210 mm</span>
@@ -121,18 +122,18 @@ export function StudioView({
         </div>
       </div>
 
-      {/* Main 2-column Apple-minimalist Studio */}
-      <div className="grid grid-cols-1 lg:grid-cols-[400px_minmax(0,1fr)] gap-7 xl:gap-12 pt-6 md:pt-8 items-start">
+      {/* Main 2-column Studio — preview comes first on mobile */}
+      <div className="grid grid-cols-1 lg:grid-cols-[404px_minmax(0,1fr)] gap-6 lg:gap-8 xl:gap-12 pt-5 md:pt-8 items-start">
         {/* Left Precision Inspector */}
         <section
           aria-label="Certificate inputs"
-          className="order-2 lg:order-1 bg-white border border-black/[0.07] rounded-2xl p-5"
+          className="order-2 lg:order-1 bg-white dark:bg-[#141417] border border-black/[0.07] dark:border-white/[0.09] rounded-2xl p-4 sm:p-5"
         >
           {/* Segmented control tabs */}
           <div
             role="tablist"
             aria-label="Editor sections"
-            className="grid grid-cols-3 gap-1 p-1 bg-[#F5F5F7] rounded-xl mb-5"
+            className="grid grid-cols-3 gap-1 p-1 bg-[#F5F5F7] dark:bg-[#1F1F24] rounded-xl mb-5"
           >
             {(
               [
@@ -149,10 +150,10 @@ export function StudioView({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`py-1.5 px-2 text-[13px] font-medium rounded-lg transition-all whitespace-nowrap ${
+                  className={`min-h-[38px] md:min-h-[34px] py-1.5 px-2 text-[13px] font-medium rounded-lg transition-all whitespace-nowrap ${
                     selected
-                      ? 'bg-white text-[#0D0D0D] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
-                      : 'text-[#6E6E73] hover:text-[#0D0D0D]'
+                      ? 'bg-white dark:bg-[#2E2E35] text-[#0D0D0D] dark:text-[#F5F5F7] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                      : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#0D0D0D] dark:hover:text-[#F5F5F7]'
                   }`}
                 >
                   {tab.label}
@@ -176,7 +177,9 @@ export function StudioView({
                   className={INPUT_CLASS}
                 />
                 {errors.recipientName && (
-                  <p className="text-[12px] text-[#B91C1C] mt-1">{errors.recipientName}</p>
+                  <p className="text-[12px] text-[#B91C1C] dark:text-[#FCA5A5] mt-1">
+                    {errors.recipientName}
+                  </p>
                 )}
               </div>
 
@@ -193,7 +196,9 @@ export function StudioView({
                   className={INPUT_CLASS}
                 />
                 {errors.courseTitle && (
-                  <p className="text-[12px] text-[#B91C1C] mt-1">{errors.courseTitle}</p>
+                  <p className="text-[12px] text-[#B91C1C] dark:text-[#FCA5A5] mt-1">
+                    {errors.courseTitle}
+                  </p>
                 )}
               </div>
 
@@ -210,7 +215,9 @@ export function StudioView({
                     className={`${INPUT_CLASS} tabular-nums`}
                   />
                   {errors.completionDate && (
-                    <p className="text-[12px] text-[#B91C1C] mt-1">{errors.completionDate}</p>
+                    <p className="text-[12px] text-[#B91C1C] dark:text-[#FCA5A5] mt-1">
+                      {errors.completionDate}
+                    </p>
                   )}
                 </div>
 
@@ -243,7 +250,9 @@ export function StudioView({
                     className={INPUT_CLASS}
                   />
                   {errors.organizationName && (
-                    <p className="text-[12px] text-[#B91C1C] mt-1">{errors.organizationName}</p>
+                    <p className="text-[12px] text-[#B91C1C] dark:text-[#FCA5A5] mt-1">
+                      {errors.organizationName}
+                    </p>
                   )}
                 </div>
 
@@ -271,7 +280,7 @@ export function StudioView({
                   rows={2}
                   value={draft.fields.statement}
                   onChange={(e) => onChangeField('statement', e.target.value)}
-                  className={`${INPUT_CLASS} resize-none leading-snug text-[13px] min-h-[62px]`}
+                  className={`${INPUT_CLASS} resize-none leading-snug text-[15px] md:text-[13px] min-h-[68px]`}
                 />
               </div>
 
@@ -285,14 +294,14 @@ export function StudioView({
                     type="text"
                     value={draft.fields.credentialId}
                     onChange={(e) => onChangeField('credentialId', e.target.value)}
-                    className={`${INPUT_CLASS} font-mono text-[13px] tabular-nums`}
+                    className={`${INPUT_CLASS} font-mono text-[14px] md:text-[13px] tabular-nums`}
                   />
                   <button
                     type="button"
                     onClick={onRegenerateId}
                     aria-label="Generate new credential ID"
                     title="Generate new credential ID"
-                    className="h-[42px] w-[42px] shrink-0 inline-flex items-center justify-center rounded-xl border border-black/[0.08] bg-[#FAFAFA] text-[#0D0D0D] hover:bg-[#F0F0F2] transition-colors"
+                    className="h-[44px] w-[44px] md:h-[40px] md:w-[40px] shrink-0 inline-flex items-center justify-center rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-[#FAFAFA] dark:bg-[#1D1D22] text-[#0D0D0D] dark:text-[#F5F5F7] hover:bg-[#F0F0F2] dark:hover:bg-[#2C2C32] transition-colors"
                   >
                     <RefreshCw className="w-4 h-4" />
                   </button>
@@ -302,7 +311,7 @@ export function StudioView({
           )}
 
           {activeTab === 'format' && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div>
                 <div className={LABEL_CLASS}>Standard layout</div>
                 <div className="space-y-2">
@@ -313,17 +322,19 @@ export function StudioView({
                         key={preset.id}
                         type="button"
                         onClick={() => onChangeTemplate(preset.id)}
-                        className={`w-full text-left px-3.5 py-3 rounded-xl border transition-all ${
+                        className={`w-full min-h-[48px] text-left px-3.5 py-3 rounded-xl border transition-all ${
                           selected
-                            ? 'border-[#0D0D0D] bg-[#F5F5F7]'
-                            : 'border-black/[0.07] bg-white hover:bg-[#FAFAFA]'
+                            ? 'border-[#0D0D0D] dark:border-[#F5F5F7] bg-[#F5F5F7] dark:bg-[#1F1F24]'
+                            : 'border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#141417] hover:bg-[#FAFAFA] dark:hover:bg-[#1B1B20]'
                         }`}
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-[14px] font-medium text-[#0D0D0D]">
+                          <span className="text-[14px] font-medium text-[#0D0D0D] dark:text-[#F5F5F7]">
                             {preset.name}
                           </span>
-                          <span className="text-[12px] text-[#6E6E73]">{preset.subtitle}</span>
+                          <span className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+                            {preset.subtitle}
+                          </span>
                         </div>
                       </button>
                     );
@@ -342,14 +353,14 @@ export function StudioView({
                         key={inkId}
                         type="button"
                         onClick={() => onChangeAccent(inkId)}
-                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-[13px] font-medium transition-all ${
+                        className={`min-h-[44px] flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-[13px] font-medium transition-all ${
                           selected
-                            ? 'border-[#0D0D0D] bg-[#F5F5F7] text-[#0D0D0D]'
-                            : 'border-black/[0.07] text-[#5C5C60] hover:bg-[#FAFAFA]'
+                            ? 'border-[#0D0D0D] dark:border-[#F5F5F7] bg-[#F5F5F7] dark:bg-[#1F1F24] text-[#0D0D0D] dark:text-[#F5F5F7]'
+                            : 'border-black/[0.07] dark:border-white/[0.08] text-[#5C5C60] dark:text-[#A1A1A6] hover:bg-[#FAFAFA] dark:hover:bg-[#1B1B20]'
                         }`}
                       >
                         <span
-                          className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/15"
+                          className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/15 dark:border-white/25"
                           style={{ backgroundColor: ink.primary }}
                           aria-hidden="true"
                         />
@@ -360,7 +371,7 @@ export function StudioView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="field-eyebrow" className={LABEL_CLASS}>
                     Category label
@@ -401,7 +412,7 @@ export function StudioView({
                 />
               </div>
 
-              <div className="pt-2 border-t border-black/[0.06] space-y-2.5">
+              <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08] space-y-2">
                 <div className={LABEL_CLASS}>Optional elements</div>
                 {(
                   [
@@ -415,14 +426,16 @@ export function StudioView({
                 ).map((item) => (
                   <label
                     key={item.key}
-                    className="flex items-center justify-between gap-3 py-1 cursor-pointer select-none"
+                    className="min-h-[40px] flex items-center justify-between gap-3 py-1 cursor-pointer select-none"
                   >
-                    <span className="text-[13px] text-[#1D1D1F]">{item.label}</span>
+                    <span className="text-[14px] md:text-[13px] text-[#1D1D1F] dark:text-[#E5E5EA]">
+                      {item.label}
+                    </span>
                     <input
                       type="checkbox"
                       checked={draft.visibility[item.key]}
                       onChange={(e) => onChangeVisibility(item.key, e.target.checked)}
-                      className="w-4 h-4 accent-[#0D0D0D] rounded cursor-pointer"
+                      className="w-4 h-4 accent-[#0D0D0D] dark:accent-[#F5F5F7] rounded cursor-pointer"
                     />
                   </label>
                 ))}
@@ -445,7 +458,9 @@ export function StudioView({
                   className={INPUT_CLASS}
                 />
                 {errors.instructorName && (
-                  <p className="text-[12px] text-[#B91C1C] mt-1">{errors.instructorName}</p>
+                  <p className="text-[12px] text-[#B91C1C] dark:text-[#FCA5A5] mt-1">
+                    {errors.instructorName}
+                  </p>
                 )}
               </div>
 
@@ -463,7 +478,7 @@ export function StudioView({
                 />
               </div>
 
-              <div className="pt-2 border-t border-black/[0.06]">
+              <div className="pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
                 <span className={LABEL_CLASS}>Custom signature image (optional)</span>
                 <input
                   ref={sigInputRef}
@@ -476,7 +491,7 @@ export function StudioView({
                   <button
                     type="button"
                     onClick={() => sigInputRef.current?.click()}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-[13px] font-medium text-[#0D0D0D] bg-[#FAFAFA] border border-black/[0.08] rounded-xl hover:bg-[#F0F0F2] transition-colors"
+                    className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-[13px] font-medium text-[#0D0D0D] dark:text-[#F5F5F7] bg-[#FAFAFA] dark:bg-[#1D1D22] border border-black/[0.08] dark:border-white/[0.1] rounded-xl hover:bg-[#F0F0F2] dark:hover:bg-[#2C2C32] transition-colors"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     {draft.fields.signatureImageUrl ? 'Replace signature' : 'Upload signature'}
@@ -486,18 +501,18 @@ export function StudioView({
                       type="button"
                       onClick={() => onChangeField('signatureImageUrl', '')}
                       aria-label="Remove signature image"
-                      className="h-[40px] w-[40px] inline-flex items-center justify-center rounded-xl border border-black/[0.08] bg-white text-[#5C5C60] hover:text-[#0D0D0D]"
+                      className="h-[44px] w-[44px] inline-flex items-center justify-center rounded-xl border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#1D1D22] text-[#5C5C60] dark:text-[#A1A1A6] hover:text-[#0D0D0D] dark:hover:text-[#F5F5F7]"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   )}
                 </div>
-                <p className="text-[12px] text-[#6E6E73] mt-1.5">
+                <p className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93] mt-1.5">
                   Transparent PNG or SVG works best. Leave blank to use the clean vector stroke.
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-black/[0.06] space-y-4">
+              <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08] space-y-4">
                 <div>
                   <label htmlFor="field-sec-name" className={LABEL_CLASS}>
                     Second signatory name
@@ -526,7 +541,7 @@ export function StudioView({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-black/[0.06]">
+              <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
                 <label htmlFor="field-verify-domain" className={LABEL_CLASS}>
                   Verification domain
                 </label>
@@ -536,18 +551,18 @@ export function StudioView({
                   value={draft.fields.verificationDomain}
                   onChange={(e) => onChangeField('verificationDomain', e.target.value)}
                   placeholder="verify.northstar.edu"
-                  className={`${INPUT_CLASS} font-mono text-[13px]`}
+                  className={`${INPUT_CLASS} font-mono text-[14px] md:text-[13px]`}
                 />
               </div>
             </div>
           )}
 
           {/* Inspector Footer Actions */}
-          <div className="mt-6 pt-5 border-t border-black/[0.06] flex items-center justify-between gap-3">
+          <div className="mt-5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={onResetDraft}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#6E6E73] hover:text-[#0D0D0D] transition-colors whitespace-nowrap"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-2 text-[13px] font-medium text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#0D0D0D] dark:hover:text-[#F5F5F7] transition-colors whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset
@@ -556,7 +571,7 @@ export function StudioView({
             <button
               type="button"
               onClick={onIssueCertificate}
-              className="px-5 py-2.5 text-[13px] font-medium text-white bg-[#0D0D0D] rounded-full hover:bg-[#262626] active:scale-[0.98] transition-all whitespace-nowrap"
+              className="min-h-[42px] px-5 py-2 text-[13px] font-medium text-white bg-[#0D0D0D] dark:text-[#0D0D0D] dark:bg-[#F5F5F7] rounded-full hover:bg-[#262626] dark:hover:bg-white active:scale-[0.98] transition-all whitespace-nowrap"
             >
               Save &amp; Issue
             </button>
@@ -565,45 +580,47 @@ export function StudioView({
 
         {/* Right Gallery Preview Stage */}
         <section aria-label="Live certificate preview" className="order-1 lg:order-2 min-w-0">
-          <div className="relative bg-[#F5F5F7] rounded-[28px] p-5 sm:p-8 xl:p-12">
+          <div className="relative bg-[#F5F5F7] dark:bg-[#16161A] border border-transparent dark:border-white/[0.06] rounded-2xl sm:rounded-[28px] p-4 sm:p-8 xl:p-12 transition-colors">
             {/* Live paper sheet */}
             <div className="max-w-[880px] mx-auto certificate-paper-shadow transition-transform duration-200">
               <CertificateCanvas draft={draft} />
             </div>
 
-            {/* Bottom corner circular hairline arrows echoing the reference */}
-            <div className="mt-6 md:mt-8 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleCycleRecord(-1)}
-                  disabled={issuedCertificates.length === 0}
-                  aria-label="Load previous issued certificate"
-                  className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white border border-black/[0.09] text-[#0D0D0D] hover:border-black/25 disabled:opacity-35 transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCycleRecord(1)}
-                  disabled={issuedCertificates.length === 0}
-                  aria-label="Load next issued certificate"
-                  className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white border border-black/[0.09] text-[#0D0D0D] hover:border-black/25 disabled:opacity-35 transition-colors"
-                >
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+            {/* Bottom action & browse controls */}
+            <div className="mt-5 sm:mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-center justify-between sm:justify-start gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCycleRecord(-1)}
+                    disabled={issuedCertificates.length === 0}
+                    aria-label="Load previous issued certificate"
+                    className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white dark:bg-[#242429] border border-black/[0.09] dark:border-white/[0.12] text-[#0D0D0D] dark:text-[#F5F5F7] hover:border-black/25 dark:hover:border-white/30 disabled:opacity-35 transition-colors"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCycleRecord(1)}
+                    disabled={issuedCertificates.length === 0}
+                    aria-label="Load next issued certificate"
+                    className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white dark:bg-[#242429] border border-black/[0.09] dark:border-white/[0.12] text-[#0D0D0D] dark:text-[#F5F5F7] hover:border-black/25 dark:hover:border-white/30 disabled:opacity-35 transition-colors"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
                 {issuedCertificates.length > 0 && (
-                  <span className="ml-2 text-[12px] text-[#6E6E73] tabular-nums">
+                  <span className="ml-1 text-[12px] text-[#6E6E73] dark:text-[#8E8E93] tabular-nums">
                     Browse issued ({issuedCertificates.length})
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
                 <button
                   type="button"
                   onClick={onOpenFullscreen}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#0D0D0D] bg-white border border-black/[0.08] rounded-full hover:border-black/20 transition-colors whitespace-nowrap"
+                  className="min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#0D0D0D] dark:text-[#F5F5F7] bg-white dark:bg-[#242429] border border-black/[0.08] dark:border-white/[0.12] rounded-full hover:border-black/20 dark:hover:border-white/30 transition-colors whitespace-nowrap"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
                   Preview
@@ -611,7 +628,7 @@ export function StudioView({
                 <button
                   type="button"
                   onClick={onPrint}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#0D0D0D] bg-white border border-black/[0.08] rounded-full hover:border-black/20 transition-colors whitespace-nowrap"
+                  className="min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#0D0D0D] dark:text-[#F5F5F7] bg-white dark:bg-[#242429] border border-black/[0.08] dark:border-white/[0.12] rounded-full hover:border-black/20 dark:hover:border-white/30 transition-colors whitespace-nowrap"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   Print / PDF
@@ -620,7 +637,7 @@ export function StudioView({
                   type="button"
                   onClick={handleDownloadClick}
                   disabled={downloading}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium text-white bg-[#0D0D0D] rounded-full hover:bg-[#262626] disabled:opacity-60 transition-colors whitespace-nowrap"
+                  className="col-span-2 min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[13px] font-medium text-white bg-[#0D0D0D] dark:text-[#0D0D0D] dark:bg-[#F5F5F7] rounded-full hover:bg-[#262626] dark:hover:bg-white disabled:opacity-60 transition-colors whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
                   {downloading ? 'Exporting…' : 'Download PNG'}
@@ -630,12 +647,17 @@ export function StudioView({
           </div>
 
           {/* Quiet specification strip below preview */}
-          <div className="mt-5 px-2 flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#6E6E73]">
+          <div className="mt-4 px-1 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
             <span>
-              Live format updates instantaneously as you type. Exported PNG renders at{' '}
-              <span className="font-mono tabular-nums text-[#0D0D0D]">2400 × 1697 px</span>.
+              Exported PNG renders at{' '}
+              <span className="font-mono tabular-nums text-[#0D0D0D] dark:text-[#F5F5F7]">
+                2400 × 1697 px
+              </span>
+              .
             </span>
-            <span className="font-mono tabular-nums">{draft.fields.credentialId || 'Auto ID pending'}</span>
+            <span className="font-mono tabular-nums">
+              {draft.fields.credentialId || 'Auto ID pending'}
+            </span>
           </div>
         </section>
       </div>

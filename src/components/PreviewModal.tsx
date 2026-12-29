@@ -49,64 +49,37 @@ export function PreviewModal({ draft, onClose, onDownloadPng, onPrint }: Preview
       role="dialog"
       aria-modal="true"
       aria-label={`Preview certificate for ${draft.fields.recipientName}`}
-      className="no-print fixed inset-0 z-50 flex flex-col bg-[#F5F5F7]/95 backdrop-blur-md p-4 md:p-8"
+      className="no-print fixed inset-0 z-50 flex flex-col bg-[#F5F5F7]/96 dark:bg-[#0B0B0D]/96 backdrop-blur-xl p-4 sm:p-6 md:p-8"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="max-w-[1280px] w-full mx-auto flex items-center justify-between gap-4 pb-4">
+      <div className="max-w-[1280px] w-full mx-auto flex items-center justify-between gap-3 pb-4">
         <div className="min-w-0">
-          <div className="font-serif text-[22px] font-medium tracking-[-0.02em] text-[#0D0D0D] truncate">
+          <div className="font-serif text-[22px] font-medium tracking-[-0.02em] text-[#0D0D0D] dark:text-[#F5F5F7] truncate">
             {draft.fields.recipientName || 'Untitled Recipient'}
           </div>
-          <div className="flex items-center gap-2 text-[12px] text-[#6E6E73]">
+          <div className="flex items-center gap-2 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
             <span className="truncate">{draft.fields.courseTitle}</span>
             {draft.fields.credentialId && (
               <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums shrink-0">{draft.fields.credentialId}</span>
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <span className="hidden sm:inline font-mono tabular-nums shrink-0">
+                  {draft.fields.credentialId}
+                </span>
               </>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {draft.fields.credentialId && (
-            <button
-              type="button"
-              onClick={handleCopyId}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#0D0D0D] bg-white border border-black/[0.08] rounded-full hover:bg-[#FAFAFA] transition-colors whitespace-nowrap shrink-0"
-            >
-              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? 'Copied ID' : 'Copy ID'}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => onPrint(draft)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#0D0D0D] bg-white border border-black/[0.08] rounded-full hover:bg-[#FAFAFA] transition-colors whitespace-nowrap shrink-0"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Print / PDF</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={downloading}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium text-white bg-[#0D0D0D] rounded-full hover:bg-[#262626] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
-          >
-            <Download className="w-3.5 h-3.5" />
-            {downloading ? 'Preparing…' : 'Download PNG'}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close preview"
-            className="w-9 h-9 inline-flex items-center justify-center rounded-full bg-white border border-black/[0.08] text-[#0D0D0D] hover:bg-[#FAFAFA] transition-colors shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close preview"
+          className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] text-[#0D0D0D] dark:text-[#F5F5F7] hover:bg-[#FAFAFA] dark:hover:bg-[#2C2C2E] transition-colors shrink-0"
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
 
       <div
@@ -118,6 +91,36 @@ export function PreviewModal({ draft, onClose, onDownloadPng, onPrint }: Preview
         <div className="w-full max-w-[1060px] certificate-paper-shadow">
           <CertificateCanvas draft={draft} />
         </div>
+      </div>
+
+      <div className="max-w-[1280px] w-full mx-auto pt-4 pb-safe flex flex-wrap items-center justify-center sm:justify-end gap-2">
+        {draft.fields.credentialId && (
+          <button
+            type="button"
+            onClick={handleCopyId}
+            className="min-h-[42px] inline-flex items-center gap-1.5 px-4 text-[13px] font-medium text-[#0D0D0D] dark:text-[#F5F5F7] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-full hover:bg-[#FAFAFA] dark:hover:bg-[#2C2C2E] transition-colors whitespace-nowrap shrink-0"
+          >
+            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? 'Copied ID' : 'Copy ID'}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => onPrint(draft)}
+          className="min-h-[42px] inline-flex items-center gap-1.5 px-4 text-[13px] font-medium text-[#0D0D0D] dark:text-[#F5F5F7] bg-white dark:bg-[#1C1C1E] border border-black/[0.08] dark:border-white/[0.12] rounded-full hover:bg-[#FAFAFA] dark:hover:bg-[#2C2C2E] transition-colors whitespace-nowrap shrink-0"
+        >
+          <Printer className="w-3.5 h-3.5" />
+          Print / PDF
+        </button>
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={downloading}
+          className="min-h-[42px] inline-flex items-center gap-1.5 px-5 text-[13px] font-medium text-white bg-[#0D0D0D] dark:text-[#0D0D0D] dark:bg-[#F5F5F7] rounded-full hover:bg-[#262626] dark:hover:bg-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {downloading ? 'Preparing…' : 'Download PNG'}
+        </button>
       </div>
     </div>
   );

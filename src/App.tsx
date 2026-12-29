@@ -22,6 +22,12 @@ import {
   saveDraft,
   saveIssuedCertificates,
 } from './utils/storage';
+import {
+  applyTheme,
+  resolveInitialTheme,
+  toggleThemeMode,
+  type ThemeMode,
+} from './utils/theme';
 import { BatchView } from './components/BatchView';
 import { CertificateCanvas } from './components/CertificateCanvas';
 import { FormatGuideView } from './components/FormatGuideView';
@@ -32,12 +38,17 @@ import { TopBar } from './components/TopBar';
 
 export default function App() {
   const [activeView, setActiveView] = useState<ActiveView>('studio');
+  const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
   const [draft, setDraft] = useState<CertificateDraft>(() => loadDraft());
   const [issued, setIssued] = useState<IssuedCertificate[]>(() => loadIssuedCertificates());
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [modalDraft, setModalDraft] = useState<CertificateDraft | null>(null);
   const [printDraft, setPrintDraft] = useState<CertificateDraft | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     saveDraft(draft);
@@ -52,6 +63,15 @@ export default function App() {
     window.setTimeout(() => {
       setToastMessage((prev) => (prev === message ? null : prev));
     }, 3000);
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => toggleThemeMode(prev));
+  }, []);
+
+  const handleSelectView = useCallback((view: ActiveView) => {
+    setActiveView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const existingIds = useMemo(
@@ -170,18 +190,15 @@ export default function App() {
     [showToast],
   );
 
-  const handleLoadCertificate = useCallback(
-    (cert: IssuedCertificate) => {
-      setDraft({
-        templateId: cert.templateId,
-        accentId: cert.accentId,
-        fields: { ...cert.fields },
-        visibility: { ...cert.visibility },
-      });
-      setErrors({});
-    },
-    [],
-  );
+  const handleLoadCertificate = useCallback((cert: IssuedCertificate) => {
+    setDraft({
+      templateId: cert.templateId,
+      accentId: cert.accentId,
+      fields: { ...cert.fields },
+      visibility: { ...cert.visibility },
+    });
+    setErrors({});
+  }, []);
 
   const handleEditInStudio = useCallback(
     (cert: IssuedCertificate) => {
@@ -230,15 +247,17 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-white text-[#0D0D0D] flex flex-col">
+    <div className="min-h-screen bg-white text-[#0D0D0D] dark:bg-[#0B0B0D] dark:text-[#F5F5F7] flex flex-col transition-colors duration-200">
       <TopBar
         activeView={activeView}
-        onSelectView={setActiveView}
+        onSelectView={handleSelectView}
         onPrimaryIssue={handleIssueCertificate}
         issuedCount={issued.length}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
-      <div className="flex-1">
+      <div className="flex-1 mobile-tab-offset">
         {activeView === 'studio' && (
           <StudioView
             draft={draft}
@@ -273,7 +292,7 @@ export default function App() {
             onEditInStudio={handleEditInStudio}
             onDownloadPng={handleDownloadPng}
             onDelete={handleDeleteCertificate}
-            onGoToStudio={() => setActiveView('studio')}
+            onGoToStudio={() => handleSelectView('studio')}
           />
         )}
 
@@ -285,10 +304,10 @@ export default function App() {
         )}
       </div>
 
-      {/* Quiet editorial footer */}
-      <footer className="no-print border-t border-black/[0.06] mt-16">
-        <div className="max-w-[1440px] mx-auto px-5 md:px-10 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#6E6E73]">
-          <span className="font-serif text-[16px] text-[#0D0D0D] tracking-[-0.02em]">
+      {/* Quiet editorial footer (hidden behind mobile bottom tab bar spacing) */}
+      <footer className="no-print hidden md:block border-t border-black/[0.06] dark:border-white/[0.08] mt-16">
+        <div className="max-w-[1440px] mx-auto px-5 md:px-10 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+          <span className="font-serif text-[16px] text-[#0D0D0D] dark:text-[#F5F5F7] tracking-[-0.02em]">
             Laurel
           </span>
           <span>Standard A4 landscape certificate studio · Saved locally in your browser</span>
@@ -308,15 +327,15 @@ export default function App() {
         <CertificateCanvas draft={printDraft ?? draft} />
       </div>
 
-      {/* Subtle inline toast feedback */}
+      {/* Subtle inline toast feedback — positioned neatly above mobile bottom tab bar */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0D0D0D] text-white text-[13px] font-medium shadow-lg"
+          className="no-print fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0D0D0D] text-white dark:bg-[#F5F5F7] dark:text-[#0D0D0D] text-[13px] font-medium shadow-lg max-w-[calc(100vw-2rem)]"
         >
           <Check className="w-3.5 h-3.5 shrink-0" />
-          <span className="whitespace-nowrap">{toastMessage}</span>
+          <span className="truncate">{toastMessage}</span>
         </div>
       )}
     </div>
