@@ -1,0 +1,6 @@
+{
+  "name": "Laurel",
+  "description": "Minimalist certificate generator and issuance studio for online courses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
