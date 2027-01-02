@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import type {
   AccentInkId,
   CertificateDraft,
@@ -12,10 +13,24 @@ import type {
 } from './types/certificate';
 import {
   DEFAULT_DRAFT,
+  DEFAULT_EMAIL_TEMPLATE,
   generateCredentialId,
+  interpolateEmailTemplate,
+  isValidEmail,
   validateCertificateDraft,
 } from './utils/certificateLogic';
-import { downloadCertificatePng } from './utils/exportCertificate';
+import {
+  downloadCertificatePng,
+  renderCertificateToPngBase64,
+} from './utils/exportCertificate';
+import {
+  clearGmailAccessToken,
+  formatGmailSignInError,
+  initGmailAuth,
+  signInWithGmail,
+  signOutGmail,
+} from './utils/gmailAuth';
+import { GmailAuthError, sendCertificateViaGmail } from './utils/gmailService';
 import {
   loadDraft,
   loadIssuedCertificates,
@@ -33,6 +48,7 @@ import { CertificateCanvas } from './components/CertificateCanvas';
 import { FormatGuideView } from './components/FormatGuideView';
 import { PreviewModal } from './components/PreviewModal';
 import { RegistryView } from './components/RegistryView';
+import { SendConfirmModal } from './components/SendConfirmModal';
 import { StudioView } from './components/StudioView';
 import { TopBar } from './components/TopBar';
 
@@ -46,6 +62,17 @@ export default function App() {
   const [printDraft, setPrintDraft] = useState<CertificateDraft | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // Gmail OAuth state (token held strictly in memory)
+  const [gmailUser, setGmailUser] = useState<User | null>(null);
+  const [gmailToken, setGmailToken] = useState<string | null>(null);
+  const [isSigningInGmail, setIsSigningInGmail] = useState(false);
+  const [gmailNotice, setGmailNotice] = useState<string | null>(null);
+
+  // Single-certificate send confirmation state from Registry
+  const [pendingEmailCert, setPendingEmailCert] = useState<IssuedCertificate | null>(null);
+  const [isSendingSingle, setIsSendingSingle] = useState(false);
+  const [singleEmailError, setSingleEmailError] = useState<string | null>(null);
+
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
@@ -58,11 +85,24 @@ export default function App() {
     saveIssuedCertificates(issued);
   }, [issued]);
 
+  useEffect(() => {
+    return initGmailAuth(
+      (user, token) => {
+        setGmailUser(user);
+        setGmailToken(token);
+      },
+      () => {
+        setGmailUser(null);
+        setGmailToken(null);
+      },
+    );
+  }, []);
+
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
     window.setTimeout(() => {
       setToastMessage((prev) => (prev === message ? null : prev));
-    }, 3000);
+    }, 3200);
   }, []);
 
   const handleToggleTheme = useCallback(() => {
@@ -72,6 +112,40 @@ export default function App() {
   const handleSelectView = useCallback((view: ActiveView) => {
     setActiveView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleGmailSignIn = useCallback(async () => {
+    setIsSigningInGmail(true);
+    setGmailNotice(null);
+    try {
+      const result = await signInWithGmail();
+      setGmailUser(result.user);
+      setGmailToken(result.accessToken);
+      showToast(`Connected Gmail (${result.user.email})`);
+    } catch (err) {
+      const message = formatGmailSignInError(err);
+      setGmailNotice(message);
+      showToast(message);
+    } finally {
+      setIsSigningInGmail(false);
+    }
+  }, [showToast]);
+
+  const handleGmailSignOut = useCallback(async () => {
+    await signOutGmail();
+    setGmailUser(null);
+    setGmailToken(null);
+    setGmailNotice(null);
+    showToast('Disconnected Gmail account');
+  }, [showToast]);
+
+  const handleGmailAuthExpired = useCallback((reason?: string) => {
+    clearGmailAccessToken();
+    setGmailUser(null);
+    setGmailToken(null);
+    setGmailNotice(
+      reason || 'Your Gmail session expired. Please sign in again to continue sending.',
+    );
   }, []);
 
   const existingIds = useMemo(
@@ -137,57 +211,102 @@ export default function App() {
     showToast('Restored standard certificate format');
   }, [showToast]);
 
+  const saveDraftToRegistry = useCallback(
+    (requireEmail: boolean): IssuedCertificate | null => {
+      const validation = validateCertificateDraft(draft.fields);
+      if (requireEmail && !draft.fields.recipientEmail.trim()) {
+        validation.recipientEmail = 'Enter the recipient’s email address to deliver the certificate.';
+      } else if (requireEmail && !isValidEmail(draft.fields.recipientEmail)) {
+        validation.recipientEmail = 'Enter a valid email address.';
+      }
+
+      if (Object.keys(validation).length > 0) {
+        setErrors(validation);
+        setActiveView('studio');
+        showToast(
+          requireEmail && validation.recipientEmail
+            ? validation.recipientEmail
+            : 'Complete the highlighted required fields first.',
+        );
+        return null;
+      }
+
+      const credentialId =
+        draft.fields.credentialId.trim() && !existingIds.has(draft.fields.credentialId.trim())
+          ? draft.fields.credentialId.trim()
+          : generateCredentialId(
+              draft.fields.courseTitle,
+              draft.fields.recipientName,
+              draft.fields.completionDate,
+              existingIds,
+              String(Date.now()),
+            );
+
+      const record: IssuedCertificate = {
+        id: `cert-${Date.now()}`,
+        issuedAt: new Date().toISOString(),
+        source: 'manual',
+        templateId: draft.templateId,
+        accentId: draft.accentId,
+        fields: {
+          ...draft.fields,
+          recipientName: draft.fields.recipientName.trim(),
+          recipientEmail: draft.fields.recipientEmail.trim(),
+          courseTitle: draft.fields.courseTitle.trim(),
+          organizationName: draft.fields.organizationName.trim(),
+          credentialId,
+        },
+        visibility: { ...draft.visibility },
+      };
+
+      setIssued((prev) => [record, ...prev]);
+      setDraft((prev) => ({
+        ...prev,
+        fields: { ...prev.fields, credentialId },
+      }));
+      setErrors({});
+      return record;
+    },
+    [draft, existingIds, showToast],
+  );
+
   const handleIssueCertificate = useCallback(() => {
-    const validation = validateCertificateDraft(draft.fields);
-    if (Object.keys(validation).length > 0) {
-      setErrors(validation);
-      setActiveView('studio');
-      showToast('Complete the highlighted required fields first.');
+    const record = saveDraftToRegistry(false);
+    if (record) {
+      showToast(`Issued certificate for ${record.fields.recipientName}`);
+    }
+  }, [saveDraftToRegistry, showToast]);
+
+  const handleIssueAndEmail = useCallback(() => {
+    const email = draft.fields.recipientEmail.trim();
+    if (!email || !isValidEmail(email)) {
+      setErrors((prev) => ({
+        ...prev,
+        recipientEmail: !email
+          ? 'Enter the recipient’s email address to deliver the certificate.'
+          : 'Enter a valid email address.',
+      }));
+      showToast('Enter a valid recipient email address first.');
       return;
     }
 
-    const credentialId =
-      draft.fields.credentialId.trim() && !existingIds.has(draft.fields.credentialId.trim())
-        ? draft.fields.credentialId.trim()
-        : generateCredentialId(
-            draft.fields.courseTitle,
-            draft.fields.recipientName,
-            draft.fields.completionDate,
-            existingIds,
-            String(Date.now()),
-          );
+    if (!gmailToken || !gmailUser) {
+      showToast('Sign in with Google above to send this certificate via Gmail.');
+      return;
+    }
 
-    const record: IssuedCertificate = {
-      id: `cert-${Date.now()}`,
-      issuedAt: new Date().toISOString(),
-      source: 'manual',
-      templateId: draft.templateId,
-      accentId: draft.accentId,
-      fields: {
-        ...draft.fields,
-        recipientName: draft.fields.recipientName.trim(),
-        courseTitle: draft.fields.courseTitle.trim(),
-        organizationName: draft.fields.organizationName.trim(),
-        credentialId,
-      },
-      visibility: { ...draft.visibility },
-    };
-
-    setIssued((prev) => [record, ...prev]);
-    setDraft((prev) => ({
-      ...prev,
-      fields: { ...prev.fields, credentialId },
-    }));
-    setErrors({});
-    showToast(`Issued certificate for ${record.fields.recipientName}`);
-  }, [draft, existingIds, showToast]);
+    const record = saveDraftToRegistry(true);
+    if (record) {
+      setSingleEmailError(null);
+      setPendingEmailCert(record);
+    }
+  }, [draft.fields.recipientEmail, gmailToken, gmailUser, saveDraftToRegistry, showToast]);
 
   const handleIssueBatch = useCallback(
     (records: IssuedCertificate[]) => {
       setIssued((prev) => [...records, ...prev]);
-      showToast(`Issued ${records.length} certificates to Registry`);
     },
-    [showToast],
+    [],
   );
 
   const handleLoadCertificate = useCallback((cert: IssuedCertificate) => {
@@ -216,6 +335,66 @@ export default function App() {
     },
     [showToast],
   );
+
+  const handleRequestSingleEmail = useCallback(
+    (cert: IssuedCertificate) => {
+      if (!cert.fields.recipientEmail?.trim()) {
+        showToast('Add a recipient email address first.');
+        return;
+      }
+      if (!gmailToken || !gmailUser) {
+        setActiveView('batch');
+        showToast('Connect your Gmail account first to send emails.');
+        return;
+      }
+      setSingleEmailError(null);
+      setPendingEmailCert(cert);
+    },
+    [gmailToken, gmailUser, showToast],
+  );
+
+  const handleConfirmSingleEmail = useCallback(async () => {
+    if (!pendingEmailCert || !gmailToken) {
+      setPendingEmailCert(null);
+      return;
+    }
+
+    setIsSendingSingle(true);
+    setSingleEmailError(null);
+    try {
+      const { base64, filename } = await renderCertificateToPngBase64(pendingEmailCert);
+      const subject = interpolateEmailTemplate(DEFAULT_EMAIL_TEMPLATE.subject, pendingEmailCert.fields);
+      const body = interpolateEmailTemplate(DEFAULT_EMAIL_TEMPLATE.body, pendingEmailCert.fields);
+
+      await sendCertificateViaGmail(gmailToken, {
+        to: pendingEmailCert.fields.recipientEmail,
+        subject,
+        body,
+        pngBase64: base64,
+        filename,
+      });
+
+      const sentAt = new Date().toISOString();
+      setIssued((prev) =>
+        prev.map((item) =>
+          item.id === pendingEmailCert.id ? { ...item, emailSentAt: sentAt } : item,
+        ),
+      );
+      showToast(`Sent certificate to ${pendingEmailCert.fields.recipientEmail}`);
+      setPendingEmailCert(null);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to send email.';
+      if (err instanceof GmailAuthError) {
+        handleGmailAuthExpired(message);
+        setPendingEmailCert(null);
+        showToast(message);
+      } else {
+        setSingleEmailError(message);
+      }
+    } finally {
+      setIsSendingSingle(false);
+    }
+  }, [pendingEmailCert, gmailToken, handleGmailAuthExpired, showToast]);
 
   const handleDownloadPng = useCallback(
     async (target: CertificateDraft) => {
@@ -271,9 +450,15 @@ export default function App() {
             onResetDraft={handleResetDraft}
             onLoadCertificate={handleLoadCertificate}
             onIssueCertificate={handleIssueCertificate}
+            onIssueAndEmail={handleIssueAndEmail}
             onDownloadPng={() => handleDownloadPng(draft)}
             onPrint={() => handlePrint(draft)}
             onOpenFullscreen={() => setModalDraft(draft)}
+            gmailUser={gmailUser}
+            gmailToken={gmailToken}
+            isSigningInGmail={isSigningInGmail}
+            gmailNotice={gmailNotice}
+            onGmailSignIn={handleGmailSignIn}
           />
         )}
 
@@ -282,6 +467,13 @@ export default function App() {
             baseDraft={draft}
             existingIds={existingIds}
             onIssueBatch={handleIssueBatch}
+            gmailUser={gmailUser}
+            gmailToken={gmailToken}
+            isSigningInGmail={isSigningInGmail}
+            onGmailSignIn={handleGmailSignIn}
+            onGmailSignOut={handleGmailSignOut}
+            onGmailAuthExpired={handleGmailAuthExpired}
+            gmailNotice={gmailNotice}
           />
         )}
 
@@ -291,6 +483,7 @@ export default function App() {
             onPreview={(cert) => setModalDraft(cert)}
             onEditInStudio={handleEditInStudio}
             onDownloadPng={handleDownloadPng}
+            onSendEmail={handleRequestSingleEmail}
             onDelete={handleDeleteCertificate}
             onGoToStudio={() => handleSelectView('studio')}
           />
@@ -304,7 +497,7 @@ export default function App() {
         )}
       </div>
 
-      {/* Quiet editorial footer (hidden behind mobile bottom tab bar spacing) */}
+      {/* Quiet editorial footer */}
       <footer className="no-print hidden md:block border-t border-black/[0.06] dark:border-white/[0.08] mt-16">
         <div className="max-w-[1440px] mx-auto px-5 md:px-10 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
           <span className="font-serif text-[16px] text-[#0D0D0D] dark:text-[#F5F5F7] tracking-[-0.02em]">
@@ -322,12 +515,42 @@ export default function App() {
         onPrint={handlePrint}
       />
 
+      {/* Single Certificate Email Confirmation Modal */}
+      {pendingEmailCert && (
+        <SendConfirmModal
+          open
+          senderEmail={gmailUser?.email ?? 'your Google account'}
+          recipients={[
+            {
+              name: pendingEmailCert.fields.recipientName,
+              email: pendingEmailCert.fields.recipientEmail,
+              courseTitle: pendingEmailCert.fields.courseTitle,
+            },
+          ]}
+          subjectPreview={interpolateEmailTemplate(
+            DEFAULT_EMAIL_TEMPLATE.subject,
+            pendingEmailCert.fields,
+          )}
+          bodyPreview={interpolateEmailTemplate(
+            DEFAULT_EMAIL_TEMPLATE.body,
+            pendingEmailCert.fields,
+          )}
+          isSending={isSendingSingle}
+          error={singleEmailError}
+          onCancel={() => {
+            setSingleEmailError(null);
+            setPendingEmailCert(null);
+          }}
+          onConfirm={handleConfirmSingleEmail}
+        />
+      )}
+
       {/* Dedicated Full-Bleed Landscape Print Sheet */}
       <div className="print-only-sheet hidden" aria-hidden="true">
         <CertificateCanvas draft={printDraft ?? draft} />
       </div>
 
-      {/* Subtle inline toast feedback — positioned neatly above mobile bottom tab bar */}
+      {/* Subtle inline toast feedback */}
       {toastMessage && (
         <div
           role="status"

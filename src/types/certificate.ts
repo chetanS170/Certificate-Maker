@@ -28,6 +28,7 @@ export interface CertificateFields {
   certificateTitle: string;
   presentationLead: string;
   recipientName: string;
+  recipientEmail: string;
   statement: string;
   courseTitle: string;
   completionDate: string; // YYYY-MM-DD
@@ -62,19 +63,24 @@ export interface IssuedCertificate extends CertificateDraft {
   id: string;
   issuedAt: string; // ISO string
   source: 'manual' | 'batch';
+  emailSentAt?: string; // ISO string when sent via Gmail
 }
 
 export interface ValidationErrors {
   recipientName?: string;
+  recipientEmail?: string;
   courseTitle?: string;
   organizationName?: string;
   completionDate?: string;
   instructorName?: string;
 }
 
+export type EmailDeliveryStatus = 'idle' | 'sending' | 'sent' | 'failed';
+
 export interface BatchRow {
   rowIndex: number;
   recipientName: string;
+  email: string;
   courseTitle: string;
   completionDate: string;
   duration: string;
@@ -82,4 +88,11 @@ export interface BatchRow {
   credentialId: string;
   valid: boolean;
   error?: string;
+  emailValid: boolean;
+  emailError?: string;
+}
+
+export interface EmailTemplateSettings {
+  subject: string;
+  body: string;
 }

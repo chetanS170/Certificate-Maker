@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Eye, Pencil, Search, Trash2 } from 'lucide-react';
+import { Download, Eye, Mail, Pencil, Search, Trash2 } from 'lucide-react';
 import type { IssuedCertificate } from '../types/certificate';
 import { buildCsvExport, formatDisplayDate } from '../utils/certificateLogic';
 import { downloadTextFile } from '../utils/exportCertificate';
@@ -9,6 +9,7 @@ interface RegistryViewProps {
   onPreview: (cert: IssuedCertificate) => void;
   onEditInStudio: (cert: IssuedCertificate) => void;
   onDownloadPng: (cert: IssuedCertificate) => Promise<void>;
+  onSendEmail: (cert: IssuedCertificate) => void;
   onDelete: (id: string) => void;
   onGoToStudio: () => void;
 }
@@ -18,6 +19,7 @@ export function RegistryView({
   onPreview,
   onEditInStudio,
   onDownloadPng,
+  onSendEmail,
   onDelete,
   onGoToStudio,
 }: RegistryViewProps) {
@@ -36,6 +38,7 @@ export function RegistryView({
       if (!trimmed) return true;
       return (
         cert.fields.recipientName.toLowerCase().includes(trimmed) ||
+        (cert.fields.recipientEmail ?? '').toLowerCase().includes(trimmed) ||
         cert.fields.credentialId.toLowerCase().includes(trimmed) ||
         cert.fields.courseTitle.toLowerCase().includes(trimmed)
       );
@@ -55,7 +58,7 @@ export function RegistryView({
             Issued registry.
           </h1>
           <p className="font-serif italic text-[17px] md:text-[20px] text-[#5C5C60] dark:text-[#A1A1A6] mt-1.5 leading-snug">
-            Search by recipient name or credential ID to preview, revise, or re-export.
+            Search by recipient name, email, or credential ID to preview, revise, email, or re-export.
           </p>
         </div>
 
@@ -81,7 +84,7 @@ export function RegistryView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, course, or ID…"
+            placeholder="Search name, email, course, or ID…"
             aria-label="Search issued certificates"
             className="w-full min-h-[44px] md:min-h-[40px] pl-10 pr-4 py-2 text-[16px] md:text-[14px] text-[#0D0D0D] dark:text-[#F5F5F7] bg-[#F5F5F7] dark:bg-[#1C1C1E] border border-transparent dark:border-white/[0.06] rounded-full placeholder:text-[#6E6E73] dark:placeholder:text-[#8E8E93] focus:bg-white dark:focus:bg-[#242429] focus:border-[#0D0D0D] dark:focus:border-[#F5F5F7] focus:outline-none transition-colors"
           />
@@ -131,7 +134,7 @@ export function RegistryView({
               No matching certificates
             </p>
             <p className="text-[13px] text-[#6E6E73] dark:text-[#8E8E93] mt-1">
-              Try a different recipient name, course filter, or credential ID.
+              Try a different recipient name, email, course filter, or credential ID.
             </p>
           </div>
         ) : (
@@ -148,6 +151,12 @@ export function RegistryView({
                       <div className="text-[13px] text-[#5C5C60] dark:text-[#A1A1A6] mt-0.5 leading-snug">
                         {cert.fields.courseTitle}
                       </div>
+                      {cert.fields.recipientEmail && (
+                        <div className="font-mono text-[11px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5 truncate">
+                          {cert.fields.recipientEmail}
+                          {cert.emailSentAt ? ' · Emailed' : ''}
+                        </div>
+                      )}
                     </div>
                     <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93] capitalize shrink-0 pt-0.5">
                       {cert.templateId}
@@ -173,7 +182,17 @@ export function RegistryView({
                       <Eye className="w-3.5 h-3.5" />
                       Preview
                     </button>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5">
+                      {cert.fields.recipientEmail && (
+                        <button
+                          type="button"
+                          onClick={() => onSendEmail(cert)}
+                          aria-label={`Email certificate to ${cert.fields.recipientName}`}
+                          className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-[#5C5C60] dark:text-[#A1A1A6] hover:bg-[#F5F5F7] dark:hover:bg-[#242429]"
+                        >
+                          <Mail className="w-4 h-4" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onEditInStudio(cert)}
@@ -213,7 +232,7 @@ export function RegistryView({
                     <th className="py-3.5 px-3">Course</th>
                     <th className="py-3.5 px-3 whitespace-nowrap">Completed</th>
                     <th className="py-3.5 px-3 whitespace-nowrap">Credential ID</th>
-                    <th className="py-3.5 px-3 whitespace-nowrap">Format</th>
+                    <th className="py-3.5 px-3 whitespace-nowrap">Delivery</th>
                     <th className="py-3.5 pl-3 pr-6 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
@@ -223,10 +242,17 @@ export function RegistryView({
                       key={cert.id}
                       className="border-b last:border-b-0 border-black/[0.05] dark:border-white/[0.06] text-[14px] hover:bg-[#FAFAFA] dark:hover:bg-[#1A1A1F] transition-colors"
                     >
-                      <td className="py-4 pl-6 pr-3 font-medium text-[#0D0D0D] dark:text-[#F5F5F7] whitespace-nowrap">
-                        {cert.fields.recipientName}
+                      <td className="py-4 pl-6 pr-3 whitespace-nowrap">
+                        <div className="font-medium text-[#0D0D0D] dark:text-[#F5F5F7]">
+                          {cert.fields.recipientName}
+                        </div>
+                        {cert.fields.recipientEmail && (
+                          <div className="font-mono text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">
+                            {cert.fields.recipientEmail}
+                          </div>
+                        )}
                       </td>
-                      <td className="py-4 px-3 text-[#5C5C60] dark:text-[#A1A1A6] max-w-[280px] truncate">
+                      <td className="py-4 px-3 text-[#5C5C60] dark:text-[#A1A1A6] max-w-[260px] truncate">
                         {cert.fields.courseTitle}
                       </td>
                       <td className="py-4 px-3 text-[13px] text-[#5C5C60] dark:text-[#A1A1A6] tabular-nums whitespace-nowrap">
@@ -235,8 +261,16 @@ export function RegistryView({
                       <td className="py-4 px-3 font-mono text-[12px] text-[#0D0D0D] dark:text-[#E5E5EA] tabular-nums whitespace-nowrap">
                         {cert.fields.credentialId}
                       </td>
-                      <td className="py-4 px-3 text-[13px] text-[#6E6E73] dark:text-[#8E8E93] capitalize whitespace-nowrap">
-                        {cert.templateId} · {cert.source === 'batch' ? 'Batch' : 'Single'}
+                      <td className="py-4 px-3 text-[12px] whitespace-nowrap">
+                        {cert.emailSentAt ? (
+                          <span className="text-[#166534] dark:text-[#86EFAC]">Emailed</span>
+                        ) : cert.fields.recipientEmail ? (
+                          <span className="text-[#6E6E73] dark:text-[#8E8E93]">Not sent</span>
+                        ) : (
+                          <span className="text-[#6E6E73] dark:text-[#8E8E93] capitalize">
+                            {cert.templateId} · {cert.source === 'batch' ? 'Batch' : 'Single'}
+                          </span>
+                        )}
                       </td>
                       <td className="py-4 pl-3 pr-6 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
@@ -249,6 +283,17 @@ export function RegistryView({
                           >
                             <Eye className="w-4 h-4" />
                           </button>
+                          {cert.fields.recipientEmail && (
+                            <button
+                              type="button"
+                              onClick={() => onSendEmail(cert)}
+                              aria-label={`Email certificate to ${cert.fields.recipientName}`}
+                              title="Send via Gmail"
+                              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#5C5C60] dark:text-[#A1A1A6] hover:text-[#0D0D0D] dark:hover:text-[#F5F5F7] hover:bg-[#F0F0F2] dark:hover:bg-[#2C2C32] transition-colors"
+                            >
+                              <Mail className="w-4 h-4" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => onEditInStudio(cert)}

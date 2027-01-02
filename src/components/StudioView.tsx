@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Download,
+  Mail,
   Maximize2,
   Printer,
   RefreshCw,
@@ -10,6 +11,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import type {
   AccentInkId,
   CertificateDraft,
@@ -19,8 +21,13 @@ import type {
   IssuedCertificate,
   ValidationErrors,
 } from '../types/certificate';
-import { ACCENT_INKS, TEMPLATE_PRESETS } from '../utils/certificateLogic';
+import {
+  ACCENT_INKS,
+  findKnownRecipientEmail,
+  TEMPLATE_PRESETS,
+} from '../utils/certificateLogic';
 import { CertificateCanvas } from './CertificateCanvas';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 type InspectorTab = 'content' | 'format' | 'signatory';
 
@@ -36,9 +43,15 @@ interface StudioViewProps {
   onResetDraft: () => void;
   onLoadCertificate: (cert: IssuedCertificate) => void;
   onIssueCertificate: () => void;
+  onIssueAndEmail: () => void;
   onDownloadPng: () => Promise<void>;
   onPrint: () => void;
   onOpenFullscreen: () => void;
+  gmailUser: User | null;
+  gmailToken: string | null;
+  isSigningInGmail: boolean;
+  gmailNotice: string | null;
+  onGmailSignIn: () => Promise<void>;
 }
 
 const INPUT_CLASS =
@@ -59,17 +72,29 @@ export function StudioView({
   onResetDraft,
   onLoadCertificate,
   onIssueCertificate,
+  onIssueAndEmail,
   onDownloadPng,
   onPrint,
   onOpenFullscreen,
+  gmailUser,
+  gmailToken,
+  isSigningInGmail,
+  gmailNotice,
+  onGmailSignIn,
 }: StudioViewProps) {
   const [activeTab, setActiveTab] = useState<InspectorTab>('content');
   const [downloading, setDownloading] = useState(false);
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const [emailAfterIssue, setEmailAfterIssue] = useState(false);
   const sigInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeTemplate =
     TEMPLATE_PRESETS.find((t) => t.id === draft.templateId) ?? TEMPLATE_PRESETS[0];
+
+  const matchedEmail = findKnownRecipientEmail(draft.fields.recipientName, issuedCertificates);
+  const showSavedEmailHint =
+    Boolean(matchedEmail) &&
+    draft.fields.recipientEmail.trim().toLowerCase() !== matchedEmail!.toLowerCase();
 
   const handleDownloadClick = async () => {
     setDownloading(true);
@@ -181,6 +206,82 @@ export function StudioView({
                     {errors.recipientName}
                   </p>
                 )}
+              </div>
+
+              <div>
+                <label htmlFor="field-recipient-email" className={LABEL_CLASS}>
+                  Recipient email{emailAfterIssue ? '' : ' (optional)'}
+                </label>
+                <input
+                  id="field-recipient-email"
+                  type="email"
+                  value={draft.fields.recipientEmail}
+                  onChange={(e) => onChangeField('recipientEmail', e.target.value)}
+                  placeholder="e.g. elena.vance@example.com"
+                  className={INPUT_CLASS}
+                />
+                {showSavedEmailHint && matchedEmail && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeField('recipientEmail', matchedEmail)}
+                    className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] text-[#5C5C60] dark:text-[#A1A1A6] hover:text-[#0D0D0D] dark:hover:text-[#F5F5F7] transition-colors"
+                  >
+                    <Mail className="w-3 h-3 shrink-0" />
+                    <span className="truncate">Use saved email: {matchedEmail}</span>
+                  </button>
+                )}
+                {errors.recipientEmail && (
+                  <p className="text-[12px] text-[#B91C1C] dark:text-[#FCA5A5] mt-1">
+                    {errors.recipientEmail}
+                  </p>
+                )}
+
+                <div
+                  className={`mt-2.5 pt-2.5 border-t border-black/[0.05] dark:border-white/[0.07] ${
+                    emailAfterIssue ? 'pb-3 border-b' : ''
+                  }`}
+                >
+                  <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
+                    <span className="text-[13px] font-medium text-[#1D1D1F] dark:text-[#E5E5EA]">
+                      Email certificate on issue
+                    </span>
+                    <input
+                      id="toggle-email-on-issue"
+                      type="checkbox"
+                      checked={emailAfterIssue}
+                      onChange={(e) => setEmailAfterIssue(e.target.checked)}
+                      className="w-4 h-4 accent-[#0D0D0D] dark:accent-[#F5F5F7] rounded cursor-pointer"
+                    />
+                  </label>
+
+                  {emailAfterIssue && (
+                    <div className="mt-2.5">
+                      {gmailUser && gmailToken ? (
+                        <p className="text-[12px] text-[#5C5C60] dark:text-[#A1A1A6] truncate">
+                          Sending via Gmail as{' '}
+                          <span className="font-medium text-[#0D0D0D] dark:text-[#F5F5F7]">
+                            {gmailUser.email}
+                          </span>
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          <p className="text-[12px] text-[#5C5C60] dark:text-[#A1A1A6]">
+                            Connect Gmail to deliver this certificate directly after issuing.
+                          </p>
+                          <GoogleSignInButton
+                            onClick={onGmailSignIn}
+                            isSigningIn={isSigningInGmail}
+                          />
+                        </div>
+                      )}
+                      {gmailNotice && (
+                        <p className="mt-2 text-[12px] leading-snug text-[#B91C1C] dark:text-[#FCA5A5]">
+                          {gmailNotice}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -568,13 +669,25 @@ export function StudioView({
               Reset
             </button>
 
-            <button
-              type="button"
-              onClick={onIssueCertificate}
-              className="min-h-[42px] px-5 py-2 text-[13px] font-medium text-white bg-[#0D0D0D] dark:text-[#0D0D0D] dark:bg-[#F5F5F7] rounded-full hover:bg-[#262626] dark:hover:bg-white active:scale-[0.98] transition-all whitespace-nowrap"
-            >
-              Save &amp; Issue
-            </button>
+            {emailAfterIssue ? (
+              <button
+                type="button"
+                onClick={onIssueAndEmail}
+                disabled={isSigningInGmail}
+                className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-5 py-2 text-[13px] font-medium text-white bg-[#0D0D0D] dark:text-[#0D0D0D] dark:bg-[#F5F5F7] rounded-full hover:bg-[#262626] dark:hover:bg-white disabled:opacity-50 active:scale-[0.98] transition-all whitespace-nowrap"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                Issue &amp; Email
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onIssueCertificate}
+                className="min-h-[42px] px-5 py-2 text-[13px] font-medium text-white bg-[#0D0D0D] dark:text-[#0D0D0D] dark:bg-[#F5F5F7] rounded-full hover:bg-[#262626] dark:hover:bg-white active:scale-[0.98] transition-all whitespace-nowrap"
+              >
+                Save &amp; Issue
+              </button>
+            )}
           </div>
         </section>
 

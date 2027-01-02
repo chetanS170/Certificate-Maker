@@ -617,6 +617,17 @@ export async function renderCertificateToCanvas(draft: CertificateDraft): Promis
   return canvas;
 }
 
+export async function renderCertificateToPngBase64(
+  draft: CertificateDraft,
+): Promise<{ base64: string; filename: string }> {
+  const canvas = await renderCertificateToCanvas(draft);
+  const dataUrl = canvas.toDataURL('image/png');
+  const commaIndex = dataUrl.indexOf(',');
+  const base64 = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
+  const filename = `${sanitizeFilename(draft.fields.recipientName)}-${sanitizeFilename(draft.fields.courseTitle)}.png`;
+  return { base64, filename };
+}
+
 export async function downloadCertificatePng(draft: CertificateDraft): Promise<void> {
   const canvas = await renderCertificateToCanvas(draft);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
